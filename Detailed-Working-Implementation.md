@@ -19,8 +19,10 @@ becomes time efficient. Searching on longURL is time consuming task.
 **API Calls/Requests**
 1. POST Request
 
-URL: https://localhost:8090/URLShortener/post
+URL: https://localhost:8090/URLShortener/createShortURL
+
 Input JSON : {longURL, domainName(optional)}
+
 Output JSON: {longURL, shortURL, domainName}
 
 Processing:
@@ -40,6 +42,47 @@ probableshortURL is the output shortURL. Once we get shortURL, we save url objec
 
 Moreover a check method is also defined. If longURL is already present in url database then, there is no need to follow the whole algorithm described above. Just search by longURL in url table and return the tuple updating secPassed field in url table.
 
+2. GET Request
+
+URL: https://localhost:8090/URLShortener/getLongURL?surl=”<input shortURL>”
+
+Input Request Parameter: shortURL
+
+Output JSON: {shortURL, longURL, domainName}
+
+Processing:
+
+shortURL is primary key of url table. url table is searched using the input shortURL through urlDao class. If a tuple is obtained then simply return it (ignoring the secPassed filed) else return no such url exists(no such URL has done POST request or the URL is incorrect). For any shortURL only one longURL can exist at a time. updateAnalytics() method is called to increment number of clicks for the longURL which is mapped with
+given shortURL.
+
+3. Report Request
+
+URL: https://localhost:8090/URLShortener/report
+
+Input : /report OR /report/{reportDate} as GET request
+
+Output JSON: {date, POST requests, GET requests}
+
+Processing:
+Report is an add on functionality. It gives number of POST requests and number of GET requests for any given day or all the days if no date is specified. Whenever a POST request is executed, update POSTs method increments number in the report table for current date and same for GET request. Java has inbuilt method to get today’s date
+which easies the querying process in report table. Passing date as path variable will give output for the particular date.
+
+4. Analytics Request
+
+URL: https://localhost:8090/URLShortener/analytics?surl=”<input shortURL>”
+
+Input: /analytics?surl=”<input shortURL>“
+
+Output JSON: {longURL, domainName, clicks}
+
+Processing:
+Analytics give number of clicks for a particular url and domainName pair. longURL for given shortURL is fetched
+from url table and domainName is fetched from input shortURL. The reason this needs to be done is given shortURL can have more than one longURL till date, though not simultaneously. 
+
+Consider a case that a user gives two same longURL with different domainName as POST request. File of shortURL will be same just domainName will change. While mapping shortURL to longURL for analytics, both shortURLs will be mapped to same longURL, thus giving conflicting analytics. To avoid this, pair of longURL and domainName has been introduced. 
+ 
+After getting longURL, a hash is generated for it using MD5 algorithm (16 bytes output). Java has inbuilt library for MD5. Reason for hashing is searching on longURL will take more time and moreover indexing on text is bad design thus hash is generated.
+SHA-256 is not used because of space constraints. If given hash is already present in analytics table the just increment the clicks else save analytics object and initialise clicks to 1.
 
 
 
